@@ -1,0 +1,8 @@
+# Model environment for LLaDA and Dream. Python 3.10 or 3.11, CUDA GPU.
+# Same pins as the Template Infilling repo; newer versions can break the
+# models' remote code.
+torch==2.5.1
+transformers==4.49.0
+accelerate==0.34.2
+numpy<2
+sentencepiece

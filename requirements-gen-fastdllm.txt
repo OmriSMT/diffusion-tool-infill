@@ -1,0 +1,6 @@
+# Model environment for Fast-dLLM v2 (its own repo pins transformers 4.53.1).
+# Try LLaDA/Dream in this env too; if they work, one model env is enough.
+torch==2.5.1
+transformers==4.53.1
+accelerate
+numpy<2

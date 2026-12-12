@@ -1,0 +1,31 @@
+"""Turn decoded response tokens into the answer text (no torch needed)."""
+
+END_TOKEN_NAMES = ["<|eot_id|>", "<|im_end|>", "<|endoftext|>"]
+
+
+def end_token_ids(tok):
+    ids = {tok.eos_token_id, tok.pad_token_id}
+    for name in END_TOKEN_NAMES:
+        i = tok.convert_tokens_to_ids(name)
+        if isinstance(i, int) and i != tok.unk_token_id:
+            ids.add(i)
+    ids.discard(None)
+    return ids
+
+
+def postprocess(tok, resp_ids, layout, end_ids):
+    """Cut at the first end token INSIDE the call slot, drop special tokens.
+
+    End tokens in earlier slots (template C) are dropped, not treated as the
+    end of the answer. Returns (text, hit_budget).
+    """
+    resp_ids = resp_ids.tolist() if hasattr(resp_ids, "tolist") else list(resp_ids)
+    slot_start = layout[-1][0] + len(layout[-1][1]) if layout else 0
+    cut = len(resp_ids)
+    for j in range(slot_start, len(resp_ids)):
+        if resp_ids[j] in end_ids:
+            cut = j
+            break
+    hit_budget = cut == len(resp_ids)
+    text = tok.decode(resp_ids[:cut], skip_special_tokens=True)
+    return text.strip(), hit_budget
