@@ -9,6 +9,18 @@ so a short call leaves a tail that the model fills with end-of-text tokens.
 There is no closing "]" anchor: BFCL's decoder adds a missing "]" itself.
 """
 
+# This import causes type hints to be stored as strings and never evaluated, so names like torch.Tensor
+# work in a hint even when the module wasn't imported, like here when it isnt needed.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from transformers import PreTrainedTokenizerBase
+
+# [(position in the response, anchor token ids)], one entry per anchor.
+AnchorPositions = list[tuple[int, list[int]]]
+
 # Each template: list of anchor strings. Between anchor i and anchor i+1 there is a
 # slot of `slot_len` masked tokens; after the last anchor, the call slot takes
 # the rest of the budget.
@@ -19,8 +31,7 @@ TEMPLATES = {
     "bracket": ["["],
     # label: labelled call slot.
     "label": ["Function calls: ["],
-    # cot: first-person step-by-step reasoning in the model's own voice (TI style).
-    # No function or parameter names are given.
+    # cot: first-person step-by-step reasoning in the model's own voice, as in the TI paper.
     "cot": [
         "Let me check the request against the listed functions.\nThe request asks me to do:",
         "\nThe listed functions that fit are:",
@@ -29,7 +40,7 @@ TEMPLATES = {
     ],
 }
 
-# Text that marks the start of the call slot, used by the extraction rule.
+# Text that marks the start of the function call slot, used by the extraction rule.
 # None means "the call slot starts at the beginning of the response".
 CALL_SLOT_MARKER = {
     "none": None,
@@ -39,7 +50,8 @@ CALL_SLOT_MARKER = {
 }
 
 
-def build_layout(tokenizer, template, gen_length, slot_len=24):
+def place_anchors_in_prompt(tokenizer: PreTrainedTokenizerBase, template: str, gen_length: int,
+                            slot_len: int = 24) -> AnchorPositions:
     """Return [(position, token_ids)] for the anchors of `template`.
 
     Positions count tokens from the start of the response. Anchors are packed
@@ -47,11 +59,11 @@ def build_layout(tokenizer, template, gen_length, slot_len=24):
     call slot runs to `gen_length`.
     """
     anchors = TEMPLATES[template]
-    layout = []
+    anchor_positions: AnchorPositions = []
     pos = 0
     for i, text in enumerate(anchors):
         ids = tokenizer(text, add_special_tokens=False)["input_ids"]
-        layout.append((pos, list(ids)))
+        anchor_positions.append((pos, list(ids)))
         pos += len(ids)
         if i < len(anchors) - 1:
             pos += slot_len
@@ -60,13 +72,14 @@ def build_layout(tokenizer, template, gen_length, slot_len=24):
             f"Template {template!r} needs {pos} tokens before the call slot, "
             f"but gen_length is {gen_length}."
         )
-    return layout
+    return anchor_positions
 
 
-def call_slot_tokens(tokenizer, template, gen_length, slot_len=24):
-    """How many tokens the call slot gets under this layout."""
-    layout = build_layout(tokenizer, template, gen_length, slot_len)
-    if not layout:
+def function_call_slot_tokens(tokenizer: PreTrainedTokenizerBase, template: str, gen_length: int,
+                              slot_len: int = 24) -> int:
+    """How many tokens the function call slot gets under this anchor layout."""
+    anchor_positions = place_anchors_in_prompt(tokenizer, template, gen_length, slot_len)
+    if not anchor_positions:
         return gen_length
-    last_pos, last_ids = layout[-1]
+    last_pos, last_ids = anchor_positions[-1]
     return gen_length - (last_pos + len(last_ids))

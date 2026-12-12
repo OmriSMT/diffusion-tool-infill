@@ -1,6 +1,6 @@
 """Score a run with BFCL v3's own checker.  [scoring environment]
 
-No BFCL files are edited. This script:
+This script:
 1. registers one handler in BFCL's model table, in memory:
      --mode stock    BFCL's default prompting decoder (main table)
      --mode extract  our fixed extraction rule, then the same decoder (second table)
@@ -14,17 +14,20 @@ Score files land in <work>/<name>/score/<name>/, with per-item error types.
 Usage:
   python src/evaluate.py --run results/llada-bracket --template bracket --mode stock
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True, help="folder with BFCL_v3_*_result.json files")
     ap.add_argument("--template", required=True, choices=["none", "bracket", "label", "cot"])
@@ -34,6 +37,7 @@ def main():
 
     # BFCL turns "_" in folder names into "/", so names use "-" only.
     name = f"{Path(args.run).name}-{args.mode}".replace("_", "-")
+
     # One BFCL project folder per scored run, so BFCL's leaderboard step only
     # ever sees this run (it fails on folders of models it does not know).
     project = Path(args.work).resolve() / name
@@ -58,12 +62,12 @@ def main():
     use_extract = args.mode == "extract"
 
     class Handler(BaseHandler):
-        def decode_ast(self, result, language="Python"):
+        def decode_ast(self, result: str, language: str = "Python") -> list[dict[str, Any]]:
             if use_extract:
                 result = extract_call(result, marker)
             return default_decode_ast_prompting(result, language)
 
-        def decode_execute(self, result):
+        def decode_execute(self, result: str) -> list[str]:
             if use_extract:
                 result = extract_call(result, marker)
             return default_decode_execute_prompting(result)
@@ -90,7 +94,7 @@ def main():
 
     original_load_file = eval_runner.load_file
 
-    def load_file_subset(path, sort_by_id=False):
+    def load_file_subset(path: Path, sort_by_id: bool = False) -> list[dict[str, Any]]:
         rows = original_load_file(path, sort_by_id=sort_by_id)
         return [r for r in rows if r.get("id") in ran_ids]
 

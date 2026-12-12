@@ -1,9 +1,18 @@
 """Turn decoded response tokens into the answer text (no torch needed)."""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import torch
+    from transformers import PreTrainedTokenizerBase
+
+    from templates import AnchorPositions
 
 END_TOKEN_NAMES = ["<|eot_id|>", "<|im_end|>", "<|endoftext|>"]
 
 
-def end_token_ids(tok):
+def end_token_ids(tok: PreTrainedTokenizerBase) -> set[int]:
     ids = {tok.eos_token_id, tok.pad_token_id}
     for name in END_TOKEN_NAMES:
         i = tok.convert_tokens_to_ids(name)
@@ -13,14 +22,15 @@ def end_token_ids(tok):
     return ids
 
 
-def postprocess(tok, resp_ids, layout, end_ids):
+def postprocess(tok: PreTrainedTokenizerBase, resp_ids: torch.Tensor | list[int],
+                anchor_positions: AnchorPositions, end_ids: set[int]) -> tuple[str, bool]:
     """Cut at the first end token INSIDE the call slot, drop special tokens.
 
     End tokens in earlier slots (template cot) are dropped, not treated as the
     end of the answer. Returns (text, hit_budget).
     """
     resp_ids = resp_ids.tolist() if hasattr(resp_ids, "tolist") else list(resp_ids)
-    slot_start = layout[-1][0] + len(layout[-1][1]) if layout else 0
+    slot_start = anchor_positions[-1][0] + len(anchor_positions[-1][1]) if anchor_positions else 0
     cut = len(resp_ids)
     for j in range(slot_start, len(resp_ids)):
         if resp_ids[j] in end_ids:

@@ -13,9 +13,10 @@ Rule:
    brackets inside quotes. If it never closes, return to the end of the text
    (BFCL adds the missing "]").
 """
+from __future__ import annotations
 
 
-def extract_call(text, marker=None):
+def extract_call(text: str, marker: str | None = None) -> str:
     if marker and marker in text:
         text = text.rsplit(marker, 1)[1]
     start = text.find("[")

@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from extract import extract_call
 from postprocess import postprocess
-from templates import TEMPLATES, CALL_SLOT_MARKER, build_layout, call_slot_tokens
+from templates import TEMPLATES, CALL_SLOT_MARKER, place_anchors_in_prompt, function_call_slot_tokens
 
 EOS = 0
 
@@ -30,24 +30,24 @@ tok = CharTokenizer()
 
 
 def test_layout():
-    assert build_layout(tok, "none", 256) == []
-    assert build_layout(tok, "bracket", 256) == [(0, [ord("[")])]
-    lay = build_layout(tok, "cot", 256, slot_len=10)
+    assert place_anchors_in_prompt(tok, "none", 256) == []
+    assert place_anchors_in_prompt(tok, "bracket", 256) == [(0, [ord("[")])]
+    lay = place_anchors_in_prompt(tok, "cot", 256, slot_len=10)
     # anchors are packed: anchor, 10 masks, anchor, ...
     pos = 0
     for (p, ids), text in zip(lay, TEMPLATES["cot"]):
         assert p == pos and len(ids) == len(text)
         pos += len(ids) + 10
-    assert call_slot_tokens(tok, "cot", 256, 10) == 256 - (lay[-1][0] + len(lay[-1][1]))
+    assert function_call_slot_tokens(tok, "cot", 256, 10) == 256 - (lay[-1][0] + len(lay[-1][1]))
     try:
-        build_layout(tok, "cot", 50, slot_len=10)
+        place_anchors_in_prompt(tok, "cot", 50, slot_len=10)
         raise AssertionError("should not fit")
     except ValueError:
         pass
 
 
 def test_postprocess():
-    lay = build_layout(tok, "label", 40)
+    lay = place_anchors_in_prompt(tok, "label", 40)
     slot = len(TEMPLATES["label"][0])
     ids = tok(TEMPLATES["label"][0])["input_ids"] + tok("f(a=1)]")["input_ids"]
     ids += [EOS] * (40 - len(ids))
@@ -57,7 +57,7 @@ def test_postprocess():
     full = tok(TEMPLATES["label"][0])["input_ids"] + [ord("x")] * (40 - slot)
     assert postprocess(tok, full, lay, {EOS})[1]
     # end token in an EARLIER slot of cot is dropped, not treated as the end
-    lay_c = build_layout(tok, "cot", 300, slot_len=5)
+    lay_c = place_anchors_in_prompt(tok, "cot", 300, slot_len=5)
     ids = []
     for i, (p, a) in enumerate(lay_c):
         ids = ids + [EOS] * (p - len(ids)) + a

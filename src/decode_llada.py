@@ -8,13 +8,18 @@ no Dynamic Segment Allocation.
 block_length == gen_length (default) fills the whole response at once, as TI
 does. A smaller block_length gives semi-autoregressive block decoding.
 """
+from __future__ import annotations
 import torch
 import torch.nn.functional as F
+from transformers import PreTrainedModel
+
+from templates import AnchorPositions
+
 
 LLADA_MASK_ID = 126336
 
 
-def _num_transfer_tokens(mask_index, steps):
+def _num_transfer_tokens(mask_index: torch.Tensor, steps: int) -> torch.Tensor:
     mask_num = mask_index.sum(dim=1, keepdim=True)
     base = mask_num // steps
     remainder = mask_num % steps
@@ -25,9 +30,10 @@ def _num_transfer_tokens(mask_index, steps):
 
 
 @torch.no_grad()
-def generate(model, prompt_ids, layout, gen_length=256, steps=256, block_length=None,
-             mask_id=LLADA_MASK_ID):
-    """prompt_ids: (1, L) tensor. layout: [(pos, token_ids)] from templates.build_layout.
+def generate(model: PreTrainedModel, prompt_ids: torch.Tensor, anchor_positions: AnchorPositions,
+             gen_length: int = 256, steps: int = 256, block_length: int | None = None,
+             mask_id: int = LLADA_MASK_ID) -> torch.Tensor:
+    """prompt_ids: (1, L) tensor. anchor_positions: [(pos, token_ids)] from templates.place_anchors_in_prompt.
 
     Returns the response token ids, shape (gen_length,).
     """
@@ -40,7 +46,7 @@ def generate(model, prompt_ids, layout, gen_length=256, steps=256, block_length=
     L = prompt_ids.shape[1]
     x = torch.full((1, L + gen_length), mask_id, dtype=torch.long, device=model.device)
     x[:, :L] = prompt_ids
-    for pos, ids in layout:
+    for pos, ids in anchor_positions:
         x[0, L + pos : L + pos + len(ids)] = torch.tensor(ids, device=model.device)
 
     for b in range(num_blocks):

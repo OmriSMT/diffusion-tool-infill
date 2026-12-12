@@ -10,10 +10,13 @@ Also writes a dev split: items NOT in the test subset, for template pilots.
 Usage:
   python src/export_prompts.py --out work/prompts_test.jsonl --dev-out work/prompts_dev.jsonl
 """
+from __future__ import annotations
+
 import argparse
 import copy
 import json
 import random
+from typing import Any
 from pathlib import Path
 
 from bfcl_eval.constants.eval_config import PROMPT_PATH
@@ -31,7 +34,7 @@ SINGLE_TURN = [
 ]
 
 
-def build_messages(entry):
+def build_messages(entry: dict[str, Any]) -> list[dict[str, str]]:
     entry = copy.deepcopy(entry)
     category = entry["id"].rsplit("_", 1)[0]
     functions = func_doc_language_specific_pre_processing(entry["function"], category)
@@ -39,7 +42,7 @@ def build_messages(entry):
     return system_prompt_pre_processing_chat_model(first_turn, functions, category)
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--subset", default=str(REPO / "data/subset_ids_v3.json"))
     ap.add_argument("--out", required=True)

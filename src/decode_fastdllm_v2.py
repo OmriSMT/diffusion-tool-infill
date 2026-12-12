@@ -9,16 +9,26 @@ Note: Fast-dLLM v2 decodes block by block with block-causal attention, so
 while a block is decoded, anchors in LATER blocks are not visible. TI's
 effect is expected to be weaker here than for LLaDA and Dream.
 """
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import torch
+
+if TYPE_CHECKING:
+    from transformers import PreTrainedModel
+
+    from templates import AnchorPositions
 
 FAST_DLLM_MASK_ID = 151665
 FAST_DLLM_STOP_TOKEN = 151645
 
 
 @torch.no_grad()
-def generate(model, prompt_ids, layout, call_slot_start, gen_length=256, block_size=32,
-             small_block_size=8, threshold=0.9, mask_id=FAST_DLLM_MASK_ID,
-             stop_token=FAST_DLLM_STOP_TOKEN):
+def generate(model: PreTrainedModel, prompt_ids: torch.Tensor, layout: AnchorPositions,
+             call_slot_start: int, gen_length: int = 256, block_size: int = 32,
+             small_block_size: int = 8, threshold: float = 0.9, mask_id: int = FAST_DLLM_MASK_ID,
+             stop_token: int = FAST_DLLM_STOP_TOKEN) -> torch.Tensor:
     """call_slot_start: response position where the call slot begins.
 
     Returns the response token ids (length <= gen_length).
@@ -29,7 +39,7 @@ def generate(model, prompt_ids, layout, call_slot_start, gen_length=256, block_s
     anchors = [(L + pos, torch.tensor(ids, device=device)) for pos, ids in layout]
     slot_abs = L + call_slot_start
 
-    def write_anchors(x):
+    def write_anchors(x: torch.Tensor) -> torch.Tensor:
         n = x.shape[1]
         for start, ids in anchors:
             if start < n:
