@@ -5,9 +5,9 @@ folder (from run.py), as LABEL=SCORE_DIR,RESULTS_DIR.
 
 Usage:
   python analysis/errors.py \
-      A=work/bfcl/score/llada-A-stock,results/llada-A \
-      B=work/bfcl/score/llada-B-extract,results/llada-B \
-      --compare A B --out work/tables
+      bracket=work/bfcl/score/llada-bracket-stock,results/llada-bracket \
+      label=work/bfcl/score/llada-label-extract,results/llada-label \
+      --compare bracket label --out work/tables
 """
 import argparse
 import csv

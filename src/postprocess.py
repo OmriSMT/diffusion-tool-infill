@@ -16,7 +16,7 @@ def end_token_ids(tok):
 def postprocess(tok, resp_ids, layout, end_ids):
     """Cut at the first end token INSIDE the call slot, drop special tokens.
 
-    End tokens in earlier slots (template C) are dropped, not treated as the
+    End tokens in earlier slots (template cot) are dropped, not treated as the
     end of the answer. Returns (text, hit_budget).
     """
     resp_ids = resp_ids.tolist() if hasattr(resp_ids, "tolist") else list(resp_ids)

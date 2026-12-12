@@ -28,23 +28,23 @@ unfair advantages?
 - Then the model's own chat template (`apply_chat_template`). TI's code feeds
   raw text, but our models are instruct models.
 
-## Arms (templates in the response)
+## Templates (anchors in the response)
 
-| Arm | Anchors | Role |
+| Template | Anchors | Role |
 |---|---|---|
 | none | nothing | the paper's baseline; reproduction check |
-| A | `[` | bracket only; needs no extraction |
-| B | `Function calls: [` | labelled call slot |
-| C | first-person scaffold, 4 anchors, call slot last | TI style, model's own voice |
+| bracket | `[` | bracket only; needs no extraction |
+| label | `Function calls: [` | labelled call slot |
+| cot | first-person step-by-step reasoning, 4 anchors, call slot last | TI style, model's own voice |
 
 - No function or parameter names are ever pre-filled (that would be an oracle).
 - The call slot is always last and takes all leftover tokens of the budget.
   Unused positions become end-of-text padding. No closing `]` anchor: BFCL's
   decoder adds a missing `]`. (Pilot question: does a closing anchor help?)
-- Earlier slots in C are `--slot-len` tokens (default 24). End tokens there are
+- Earlier slots in cot are `--slot-len` tokens (default 24). End tokens there are
   dropped, not treated as the end of the answer (`postprocess.py`).
 - Same total length (default 256, template tokens included) and steps
-  (default 256) for every arm. 256 matches DiffuAgent's cap.
+  (default 256) for every template. 256 matches DiffuAgent's cap.
 
 ## Decoding (plain `transformers`, greedy)
 
@@ -70,12 +70,12 @@ unfair advantages?
 - How BFCL scores "no call": the raw output is parsed as Python calls. On
   irrelevance items, parse failure or an empty list (`[]`, `[none]`, plain text)
   passes. On relevance items, only a parseable call passes.
-- **Main table**: stock BFCL decoder (`--mode stock`). Only `none` and `A` are
-  meaningful there: B and C fail relevance items by design (text before `[`).
-- **Second table**: one fixed extraction rule for every arm (`--mode extract`,
+- **Main table**: stock BFCL decoder (`--mode stock`). Only `none` and `bracket` are
+  meaningful there: `label` and `cot` fail relevance items by design (text before `[`).
+- **Second table**: one fixed extraction rule for every template (`--mode extract`,
   `extract.py`): text after the call-slot marker, then the first balanced
   `[...]`. Written before any run; never tuned.
-- **Confound check**: B and C must beat A and `none` under the same extraction,
+- **Confound check**: `label` and `cot` must beat `bracket` and `none` under the same extraction,
   so a gain cannot come from the extraction alone.
 - Reproduction check: `none` + stock parsing vs the paper's Table 2. Explain a
   big gap (version, decoder, budget) before going further.
@@ -86,8 +86,8 @@ Each failure gets BFCL's own `error_type`, grouped as: unparseable,
 truncated (unparseable and no end token in the call slot), wrong function,
 wrong parameters (missing/extra/type/value), wrong count or call set, false
 call (irrelevance), missed call (relevance), inference error. Report shares per
-arm; read a sample of failures by hand. Accuracy with bootstrap 95% CIs;
-paired bootstrap for arm differences.
+template; read a sample of failures by hand. Accuracy with bootstrap 95% CIs;
+paired bootstrap for template differences.
 
 ## Known traps
 
@@ -104,6 +104,6 @@ paired bootstrap for arm differences.
 
 1. LLaDA/Dream chat templates load and prompts fit the context (LLaDA 4096).
 2. Dream hook writes anchors as expected (inspect `raw` in result files).
-3. Time per item; total runtime for 558 items x 4 arms x 3 models.
+3. Time per item; total runtime for 558 items x 4 templates x 3 models.
 4. Does the model fill the call-slot tail with end tokens? (`hit_budget` rate.)
 5. Can one model env serve all three models (transformers 4.49 vs 4.53.1)?

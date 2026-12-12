@@ -4,17 +4,17 @@ Does Template Infilling (fixed anchors in the response, masked slots between
 them) help diffusion language models call functions on BFCL v3?
 
 Models: LLaDA-8B-Instruct, Dream-7B-Instruct, Fast-dLLM v2 (7B).
-Arms: `none` (empty response, the paper baseline), `A` (`[`), `B`
-(`Function calls: [`), `C` (first-person scaffold). See `DESIGN.md` for
+Templates: `none` (empty response, the paper baseline), `bracket` (`[`),
+`label` (`Function calls: [`), `cot` (first-person step-by-step reasoning). See `DESIGN.md` for
 every decision and why.
 
 ## Layout
 
 ```
 data/subset_ids_v3.json     the 758 BFCL v3 item IDs used by the Bitter Lesson paper
-src/templates.py            arms and their token layout
+src/templates.py            answer templates and their token layout
 src/export_prompts.py       official BFCL prompts -> JSONL          [scoring env]
-src/run.py                  decode with a model + arm -> BFCL result files  [model env]
+src/run.py                  decode with a model + template -> BFCL result files  [model env]
 src/decode_llada.py         TI decoder for LLaDA
 src/decode_dream.py         TI decoder for Dream (anchor hook)
 src/decode_fastdllm_v2.py   TI decoder for Fast-dLLM v2 (adapted, Apache 2.0)
@@ -48,22 +48,22 @@ pip install -r requirements-gen.txt            # LLaDA, Dream
 python src/export_prompts.py --out work/prompts_test.jsonl --dev-out work/prompts_dev.jsonl
 
 # 2. Smoke test, then time one item  [model env]
-python src/run.py --model llada --arm none --prompts work/prompts_test.jsonl --out results/smoke --limit 5
+python src/run.py --model llada --template none --prompts work/prompts_test.jsonl --out results/smoke --limit 5
 
 # 3. Generate  [model env]  (resumes if interrupted)
-bash scripts/generate_all.sh llada            # arms none, A, B, C
+bash scripts/generate_all.sh llada            # templates none, bracket, label, cot
 # pilot on the dev split first:
-python src/run.py --model llada --arm C --prompts work/prompts_dev.jsonl --out results/dev-llada-C
+python src/run.py --model llada --template cot --prompts work/prompts_dev.jsonl --out results/dev-llada-cot
 
 # 4. Score  [scoring env]
 bash scripts/score_all.sh llada
-# or one run:  python src/evaluate.py --run results/llada-A --arm A --mode stock
+# or one run:  python src/evaluate.py --run results/llada-bracket --template bracket --mode stock
 
 # 5. Tables
 python analysis/errors.py \
-  A=work/bfcl/llada-A-stock/score/llada-A-stock,results/llada-A \
-  B=work/bfcl/llada-B-extract/score/llada-B-extract,results/llada-B \
-  --compare A B --out work/tables
+  bracket=work/bfcl/llada-bracket-stock/score/llada-bracket-stock,results/llada-bracket \
+  label=work/bfcl/llada-label-extract/score/llada-label-extract,results/llada-label \
+  --compare bracket label --out work/tables
 ```
 
 ## Tests (CPU)

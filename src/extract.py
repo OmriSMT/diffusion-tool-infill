@@ -1,10 +1,10 @@
-"""The one fixed extraction rule, applied the same way to every arm.
+"""The one fixed extraction rule, applied the same way to every template.
 
 Used only for the SECOND results table. The main table uses BFCL's stock
 decoder on the raw response, with no extraction.
 
 Rule:
-1. If the arm has a call-slot marker and it appears in the text, keep only the
+1. If the template has a call-slot marker and it appears in the text, keep only the
    text after its last occurrence. (Read the slot by position, never search
    the explanation text of earlier slots.)
 2. Find the first "[" in what is left. If there is none, return the text

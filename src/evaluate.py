@@ -12,7 +12,7 @@ No BFCL files are edited. This script:
 Score files land in <work>/<name>/score/<name>/, with per-item error types.
 
 Usage:
-  python src/evaluate.py --run results/llada-A --arm A --mode stock
+  python src/evaluate.py --run results/llada-bracket --template bracket --mode stock
 """
 import argparse
 import json
@@ -27,7 +27,7 @@ REPO = Path(__file__).resolve().parents[1]
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True, help="folder with BFCL_v3_*_result.json files")
-    ap.add_argument("--arm", required=True, choices=["none", "A", "B", "C"])
+    ap.add_argument("--template", required=True, choices=["none", "bracket", "label", "cot"])
     ap.add_argument("--mode", required=True, choices=["stock", "extract"])
     ap.add_argument("--work", default=str(REPO / "work/bfcl"))
     args = ap.parse_args()
@@ -54,7 +54,7 @@ def main():
     from bfcl_eval.model_handler.utils import (default_decode_ast_prompting,
                                                default_decode_execute_prompting)
 
-    marker = CALL_SLOT_MARKER[args.arm]
+    marker = CALL_SLOT_MARKER[args.template]
     use_extract = args.mode == "extract"
 
     class Handler(BaseHandler):

@@ -1,4 +1,4 @@
-"""Generate BFCL responses with a dLLM and a template arm.  [model environment]
+"""Generate BFCL responses with a dLLM and an answer template.  [model environment]
 
 Reads the prompts JSONL from export_prompts.py, decodes each item, and writes
 BFCL v3 result files: <out>/BFCL_v3_<category>_result.json, one JSON line per
@@ -6,7 +6,7 @@ item with at least {"id", "result"}. Resumes: items already in the output are
 skipped.
 
 Usage:
-  python src/run.py --model llada --arm A --prompts work/prompts_test.jsonl --out results/llada-A
+  python src/run.py --model llada --template bracket --prompts work/prompts_test.jsonl --out results/llada-bracket
 """
 import argparse
 import json
@@ -18,7 +18,7 @@ import torch
 from transformers import AutoModel, AutoModelForCausalLM, AutoTokenizer
 
 from postprocess import end_token_ids, postprocess
-from templates import ARMS, build_layout
+from templates import TEMPLATES, build_layout
 
 MODELS = {
     "llada": "GSAI-ML/LLaDA-8B-Instruct",
@@ -59,14 +59,14 @@ def decode(args, model, tok, messages, layout):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=list(MODELS), required=True)
-    ap.add_argument("--arm", choices=list(ARMS), required=True)
+    ap.add_argument("--template", choices=list(TEMPLATES), required=True)
     ap.add_argument("--prompts", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--gen-length", type=int, default=256)
     ap.add_argument("--steps", type=int, default=256)
     ap.add_argument("--block-length", type=int, default=None,
                     help="LLaDA: default = gen-length (all at once, as in TI). Fast-dLLM v2: default 32.")
-    ap.add_argument("--slot-len", type=int, default=24, help="size of each non-call slot (template C)")
+    ap.add_argument("--slot-len", type=int, default=24, help="size of each non-call slot (template cot)")
     ap.add_argument("--max-context", type=int, default=4096)
     ap.add_argument("--revision", default=None)
     ap.add_argument("--limit", type=int, default=None, help="only the first N items (smoke tests)")
@@ -83,7 +83,7 @@ def main():
     print(f"{len(todo)} to do, {len(done)} already done")
 
     model, tok = load(args.model, args.revision)
-    layout = build_layout(tok, args.arm, args.gen_length, args.slot_len)
+    layout = build_layout(tok, args.template, args.gen_length, args.slot_len)
     end_ids = end_token_ids(tok)
     (out / "config.json").write_text(json.dumps(vars(args) | {"layout": layout}, indent=1))
 
