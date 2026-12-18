@@ -15,7 +15,7 @@ import json
 import time
 import traceback
 from pathlib import Path
-
+from tqdm import tqdm
 import torch
 from transformers import (AutoModel, AutoModelForCausalLM, AutoTokenizer, PreTrainedModel,
                           PreTrainedTokenizerBase)
@@ -93,7 +93,7 @@ def main() -> None:
     end_ids = end_token_ids(tokenizer)
     (results_folder / "config.json").write_text(json.dumps(vars(args) | {"anchor_positions": anchor_positions}, indent=1))
 
-    for test_entry in pending_bfcl_entries:
+    for test_entry in tqdm(pending_bfcl_entries, total=len(pending_bfcl_entries)):
 
         t0 = time.time()
         result_record = {"id": test_entry["id"]}

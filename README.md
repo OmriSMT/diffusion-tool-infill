@@ -25,20 +25,13 @@ analysis/errors.py          accuracy, error taxonomy, bootstrap CIs
 tests/                      CPU tests (no model needed)
 ```
 
-## Setup: two environments
-
-The model code needs old `torch`/`transformers`; BFCL pulls in new ones. They
-only share files, so keep them apart.
+## Setup: one environment
 
 ```bash
-# Scoring environment (no GPU)
-python3.11 -m venv .venv-score && source .venv-score/bin/activate
-pip install -r requirements-score.txt
-
-# Model environment (GPU)
-python3.11 -m venv .venv-gen && source .venv-gen/bin/activate
-pip install -r requirements-gen.txt            # LLaDA, Dream
-# Fast-dLLM v2: requirements-gen-fastdllm.txt (transformers 4.53.1), separate env if needed
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+# Fast-dLLM v2 pins transformers 4.53.1: if it fails with 4.49, use
+# requirements-fastdllm.txt (in a second venv if LLaDA/Dream break on 4.53.1).
 ```
 
 ## Run

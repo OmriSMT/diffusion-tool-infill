@@ -106,4 +106,4 @@ paired bootstrap for template differences.
 2. Dream hook writes anchors as expected (inspect `raw` in result files).
 3. Time per item; total runtime for 558 items x 4 templates x 3 models.
 4. Does the model fill the call-slot tail with end tokens? (`hit_budget` rate.)
-5. Can one model env serve all three models (transformers 4.49 vs 4.53.1)?
+5. Does Fast-dLLM v2 run with transformers 4.49, or do LLaDA/Dream run with 4.53.1? (Then one env serves all three.)

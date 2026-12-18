@@ -1,0 +1,11 @@
+# One environment for generation and scoring. Python 3.10 or 3.11, CUDA GPU.
+# BFCL v3 (last commit before the v4 release, 2025-08-07):
+bfcl_eval @ git+https://github.com/ShishirPatil/gorilla.git@cd9429ccf3d4d04156affe883c495b3b047e6b64#subdirectory=berkeley-function-call-leaderboard
+soundfile  # imported by one of BFCL's vendor handlers but not listed by BFCL
+# Model pins, as in the Template Infilling repo (newer versions may break the
+# models' remote code):
+torch==2.5.1
+transformers==4.49.0
+accelerate==0.34.2
+numpy<2
+sentencepiece

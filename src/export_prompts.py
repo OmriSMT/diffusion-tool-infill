@@ -1,4 +1,4 @@
-"""Export the official BFCL v3 prompts to a JSONL file.  [scoring environment]
+"""Export the official BFCL v3 prompts to a JSONL file.
 
 Builds each item's messages exactly as BFCL's prompting handlers do
 (base_oss_handler._pre_query_processing_prompting): language hints on the
@@ -45,8 +45,8 @@ def build_messages(entry: dict[str, Any]) -> list[dict[str, str]]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--subset", default=str(REPO / "data/subset_ids_v3.json"))
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--dev-out", default=None)
+    ap.add_argument("--out", required=True, help="output JSONL file for test prompts")
+    ap.add_argument("--dev-out", default=None, help="output JSONL file for dev prompts")
     ap.add_argument("--dev-per-category", type=int, default=6)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
