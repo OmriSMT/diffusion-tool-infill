@@ -9,7 +9,7 @@ from __future__ import annotations
 import torch
 from transformers import PreTrainedModel
 
-from templates import AnchorPositions
+from src.templates import AnchorPositions
 
 
 @torch.no_grad()

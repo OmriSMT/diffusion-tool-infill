@@ -18,7 +18,7 @@ import torch
 if TYPE_CHECKING:
     from transformers import PreTrainedModel
 
-    from templates import AnchorPositions
+    from src.templates import AnchorPositions
 
 FAST_DLLM_MASK_ID = 151665
 FAST_DLLM_STOP_TOKEN = 151645

@@ -8,7 +8,7 @@
 #SBATCH --partition main			### specify partition name where to run a job. change only if you have a matching qos!! main: all nodes; gtx1080: 1080 gpu card nodes; rtx2080: 2080 nodes; teslap100: p100 nodes; titanrtx: titan nodes
 #SBATCH --time 0-23:30:00			### limit the time of job running. Make sure it is not greater than the partition time limit!! Format: D-H:MM:SS
 #SBATCH --job-name dream_cot_gen		### name of the job
-#SBATCH --output dream_cot_gen.out			### output log for running job - %J for job number
+#SBATCH --output gen_jobs/dream_cot_gen.out			### output log for running job - %J for job number
 #SBATCH --gpus=1				### number of GPUs, allocating more than 1 requires IT team's permission. Example to request 3090 gpu: #SBATCH --gpus=rtx_3090:1
 #SBATCH --constraint rtx_6000
 

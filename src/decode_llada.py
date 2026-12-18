@@ -13,7 +13,7 @@ import torch
 import torch.nn.functional as F
 from transformers import PreTrainedModel
 
-from templates import AnchorPositions
+from src.templates import AnchorPositions
 
 
 LLADA_MASK_ID = 126336

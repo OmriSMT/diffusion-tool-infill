@@ -20,8 +20,8 @@ import torch
 from transformers import (AutoModel, AutoModelForCausalLM, AutoTokenizer, PreTrainedModel,
                           PreTrainedTokenizerBase)
 
-from postprocess import end_token_ids, postprocess
-from templates import TEMPLATES, AnchorPositions, place_anchors_in_prompt
+from src.postprocess import end_token_ids, postprocess
+from src.templates import TEMPLATES, AnchorPositions, place_anchors_in_prompt
 
 MODELS = {
     "llada": "GSAI-ML/LLaDA-8B-Instruct",
@@ -49,15 +49,15 @@ def decode(args: argparse.Namespace, model: PreTrainedModel, tokenizer: PreTrain
         raise ValueError(f"prompt too long: {prompt_ids.shape[1]} + {args.gen_length} > {args.max_context}")
 
     if args.model == "llada":
-        import decode_llada
+        import src.decode_llada as decode_llada
         return decode_llada.generate(model, prompt_ids, anchor_positions, args.gen_length, args.steps,
                                      args.block_length)
     if args.model == "dream":
-        import decode_dream
+        import src.decode_dream as decode_dream
         return decode_dream.generate(model, prompt_ids, encoded_text["attention_mask"], anchor_positions,
                                      args.gen_length, args.steps)
 
-    import decode_fastdllm_v2
+    import src.decode_fastdllm_v2 as decode_fastdllm_v2
     slot_start = anchor_positions[-1][0] + len(anchor_positions[-1][1]) if anchor_positions else 0
     return decode_fastdllm_v2.generate(model, prompt_ids, anchor_positions, slot_start, args.gen_length,
                                        block_size=args.block_length or 32)
