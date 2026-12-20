@@ -49,7 +49,7 @@ def main() -> None:
             del os.environ[key]
 
     sys.path.insert(0, str(REPO / "src"))
-    from extract import extract_call
+    from extract import extract_function_call
     from templates import CALL_SLOT_MARKER
     from bfcl_eval.constants.eval_config import RESULT_PATH
     from bfcl_eval.constants.model_config import MODEL_CONFIG_MAPPING, ModelConfig
@@ -64,12 +64,12 @@ def main() -> None:
     class Handler(BaseHandler):
         def decode_ast(self, result: str, language: str = "Python") -> list[dict[str, Any]]:
             if use_extract:
-                result = extract_call(result, marker)
+                result = extract_function_call(result, marker)
             return default_decode_ast_prompting(result, language)
 
         def decode_execute(self, result: str) -> list[str]:
             if use_extract:
-                result = extract_call(result, marker)
+                result = extract_function_call(result, marker)
             return default_decode_execute_prompting(result)
 
     MODEL_CONFIG_MAPPING[name] = ModelConfig(
@@ -101,7 +101,44 @@ def main() -> None:
     eval_runner.load_file = load_file_subset
     eval_runner.main([name], categories, None, None)
     print(f"scores: {project / 'score' / name}")
+    print_paper_columns(project / "score")
 
+
+def read_row(path):
+    import csv
+    with open(path) as f:
+        return next(csv.DictReader(f))
+
+
+def pct(value):
+    return None if value in ("N/A", "", None) else float(value.rstrip("%"))
+
+
+def print_paper_columns(score_root):
+    """Bitter Lesson Table 2 columns from BFCL's own summary CSVs.
+
+    Only "Live Avg." is computed here (the paper uses a plain mean of the four
+    live columns; BFCL weights by item count). Multi-turn counts as 0 in Overall.
+    """
+    overall = read_row(score_root / "data_overall.csv")
+    live_cols = [pct(overall[c]) for c in ("Live Simple AST", "Live Multiple AST",
+                                           "Live Parallel AST", "Live Parallel Multiple AST")]
+    non_live_overall = pct(read_row(score_root / "data_non_live.csv")["Non_Live Overall Acc"])
+    live_overall = pct(read_row(score_root / "data_live.csv")["Live Overall Acc"])
+    columns = {
+        "Non-Live Avg.": pct(overall["Non-Live AST Acc"]),
+        "Live S.": live_cols[0], "Live M.": live_cols[1],
+        "Live P.": live_cols[2], "Live PM.": live_cols[3],
+        "Live Avg.": None if None in live_cols else sum(live_cols) / 4,
+        "Rel.": pct(overall["Relevance Detection"]),
+        "Irrel.": pct(overall["Irrelevance Detection"]),
+        "Single-turn overall": (None if None in (non_live_overall, live_overall)
+                                else (non_live_overall + live_overall) / 2),
+        "Overall (multi-turn = 0)": pct(overall["Overall Acc"]),
+    }
+    print("\nPaper Table 2 columns (%):")
+    for key, value in columns.items():
+        print(f"  {key:26s} {'N/A' if value is None else f'{value:.1f}'}")
 
 if __name__ == "__main__":
     main()

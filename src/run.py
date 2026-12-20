@@ -30,10 +30,12 @@ MODELS = {
 }
 
 
-def load_model(model_key: str, revision: str | None = None
-               ) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
+def load_model(model_key: str, decoder: str, revision: str | None = None) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
     path = MODELS[model_key]
     tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True, revision=revision)
+    if decoder == "fastdllm":
+        import src.decode_fast_dllm as decode_fast_dllm
+        return decode_fast_dllm.load(model_key, path, revision), tokenizer
     model_cls = AutoModelForCausalLM if model_key == "fastdllm_v2" else AutoModel
     model = model_cls.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16,
                                 revision=revision).to("cuda").eval()
@@ -48,6 +50,11 @@ def decode(args: argparse.Namespace, model: PreTrainedModel, tokenizer: PreTrain
     if prompt_ids.shape[1] + args.gen_length > args.max_context:
         raise ValueError(f"prompt too long: {prompt_ids.shape[1]} + {args.gen_length} > {args.max_context}")
 
+    if args.decoder == "fastdllm":
+        import src.decode_fast_dllm as decode_fast_dllm
+        return decode_fast_dllm.generate(args.model, model, prompt_ids, encoded_text["attention_mask"], anchor_positions,
+                                        args.gen_length, args.steps, args.block_length or 32,
+                                        args.threshold, args.cache)
     if args.model == "llada":
         import src.decode_llada as decode_llada
         return decode_llada.generate(model, prompt_ids, anchor_positions, args.gen_length, args.steps,
@@ -75,6 +82,9 @@ def main() -> None:
     ap.add_argument("--slot-len", type=int, default=24, help="tokens in each non-call slot (cot template only)")
     ap.add_argument("--max-context", type=int, default=4096, help="max prompt + response tokens; longer entries are logged as errors")
     ap.add_argument("--revision", default=None, help="model repo commit to pin (use for final runs)")
+    ap.add_argument("--decoder", choices=["ti", "fastdllm"], default="fastdllm")
+    ap.add_argument("--threshold", type=float, default=0.9)
+    ap.add_argument("--cache", choices=["default", "prefix", "dual", "none"], default="default")
     ap.add_argument("--limit", type=int, default=None, help="only the first N test entries (smoke tests)")
     args = ap.parse_args()
 
@@ -88,7 +98,7 @@ def main() -> None:
     pending_bfcl_entries = [e for e in bfcl_test_entries if e["id"] not in done]
     print(f"{len(pending_bfcl_entries)} to do, {len(done)} already done")
 
-    model, tokenizer = load_model(model_key=args.model, revision=args.revision)
+    model, tokenizer = load_model(model_key=args.model, revision=args.revision, decoder=args.decoder)
     anchor_positions = place_anchors_in_prompt(tokenizer, args.template, args.gen_length, args.slot_len)
     end_ids = end_token_ids(tokenizer)
     (results_folder / "config.json").write_text(json.dumps(vars(args) | {"anchor_positions": anchor_positions}, indent=1))
@@ -108,6 +118,7 @@ def main() -> None:
         except Exception as e:  # logged and reported separately by analysis/errors.py
             result_record.update(result=f"Error during inference: {e}", error=True,
                        traceback=traceback.format_exc())
+            raise e from e
 
         result_record["latency"] = round(time.time() - t0, 2)
         with open(results_folder / f"BFCL_v3_{test_entry['category']}_result.json", "a") as f:
