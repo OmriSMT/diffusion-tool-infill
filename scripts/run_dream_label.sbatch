@@ -6,8 +6,8 @@
 ################################################################################################
 
 #SBATCH --partition main			### specify partition name where to run a job. change only if you have a matching qos!! main: all nodes; gtx1080: 1080 gpu card nodes; rtx2080: 2080 nodes; teslap100: p100 nodes; titanrtx: titan nodes
-#SBATCH --time 0-12:30:00			### limit the time of job running. Make sure it is not greater than the partition time limit!! Format: D-H:MM:SS
-#SBATCH --job-name dream_label_gen		### name of the job
+#SBATCH --time 0-07:30:00			### limit the time of job running. Make sure it is not greater than the partition time limit!! Format: D-H:MM:SS
+#SBATCH --job-name dream_label_gen_fast		### name of the job
 #SBATCH --output gen_jobs/dream_label_gen.out			### output log for running job - %J for job number
 #SBATCH --gpus=1				### number of GPUs, allocating more than 1 requires IT team's permission. Example to request 3090 gpu: #SBATCH --gpus=rtx_3090:1
 #SBATCH --constraint rtx_6000
@@ -27,4 +27,4 @@ echo -e "SLURM_JOB_NODELIST:\t" $SLURM_JOB_NODELIST "\n\n"
 ### Start your code below ####
 module load anaconda				### load anaconda module (must be present when working with conda environments)
 source activate ti_venv				### activate a conda environment, replace my_env with your conda environment
-python -m src.run --model dream --template label --prompts work/prompts_test.jsonl --out results/dream-label			### run my_code.py python file and send my_arg1 argument to it
+python -m src.run --model dream --template label --prompts work/prompts_test.jsonl --out results/dream-label-fast			### run my_code.py python file and send my_arg1 argument to it
